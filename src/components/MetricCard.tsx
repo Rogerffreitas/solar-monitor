@@ -1,0 +1,2 @@
+import {Text,View} from 'react-native'; import {styles} from '@/theme';
+export function MetricCard({icon,label,value,unit,accent}:{icon:string;label:string;value:string;unit:string;accent:string}){return <View style={styles.metricCard}><Text style={[styles.metricIcon,{color:accent}]}>{icon}</Text><Text style={styles.metricLabel}>{label}</Text><Text style={styles.metricValue}>{value}</Text><Text style={styles.metricUnit}>{unit}</Text></View>}
