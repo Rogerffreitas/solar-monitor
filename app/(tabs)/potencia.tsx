@@ -96,6 +96,10 @@ function parseDate(value:string) {
 
 // Divide a curva no cruzamento de zero para que cada trecho tenha a cor correta.
 function makePlot(readings:{time:string;value:number;reading:PowerReading}[], maxAbs:number) {
+ if (readings.length === 0) {
+   return { points: [] as PlotPoint[], bluePaths: [] as string[], orangePaths: [] as string[],
+     ticks: [] as {value:number;y:number}[], labels: [] as {x:number;text:string}[] };
+ }
  const left=44, right=330, top=18, bottom=215;
  const xAt=(i:number)=>readings.length<=1 ? (left+right)/2 : left+(i/(readings.length-1))*(right-left);
  const yAt=(v:number)=>top+((maxAbs-v)/(2*maxAbs))*(bottom-top);
