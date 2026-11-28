@@ -1,47 +1,37 @@
-# Solar Monitor — Expo Android
+# Solar Monitor — Android + Web
 
-Aplicativo de monitoramento fotovoltaico com Expo Router, TypeScript, Firebase Realtime Database, autenticação Google e EAS Build.
-
-## Pré-requisitos
-- Node.js LTS e npm
-- Conta Expo (https://expo.dev/)
-- Projeto Firebase com Realtime Database e Authentication
-- Projeto Google Cloud com OAuth 2.0
+Aplicativo responsivo de monitoramento fotovoltaico com Expo Router, React Native, TypeScript e Firebase Realtime Database. O mesmo repositório gera Android e Web.
 
 ## Instalação
 ```bash
 npm install
 npx expo install --fix
 ```
-Copie `.env.example` para `.env` e preencha as variáveis Firebase e `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`.
+Copie `.env.example` para `.env` e preencha as variáveis Firebase. Não publique `.env` nem `google-services.json`.
 
-## Configuração Firebase e Google
+## Firebase e autenticação
 1. Habilite Google em Firebase Authentication.
-2. Ative o Realtime Database e registre um app Web para obter as variáveis de ambiente.
-3. Registre o app Android com o pacote `br.com.solarmonitor.app`.
-4. Baixe `google-services.json` e coloque na raiz do projeto (não o publique).
-5. Configure OAuth 2.0 no Google Cloud. Cadastre o SHA-1 do certificado Android/EAS no Firebase.
-6. O Google Sign-In usa módulo nativo e requer development build; não funciona no Expo Go.
+2. Ative o Realtime Database e registre um app Web no Firebase.
+3. Cadastre o domínio do Netlify em Firebase Authentication → Settings → Authorized domains.
+4. Configure OAuth Web no Google Cloud.
+5. Para Android, mantenha o pacote `br.com.solarmonitor.app`, o `google-services.json` local e SHA-1 cadastrado.
 
-## Estrutura esperada do Realtime Database
+A Web usa Firebase Google Popup; Android continua usando Google Sign-In nativo. Implementações separadas por arquivos `.web` e `.native`.
+
+## Executar
+Web: `npm run web`
+Android: `npx expo run:android`
+
+## Netlify
+O `netlify.toml` define `npm run build:web` e publicação de `dist`. Importe `Rogerffreitas/solar-monitor` no Netlify e configure: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_DATABASE_URL`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET`, `EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`.
+
+## Dados
 - `monitoramento-energia`: `potencia_ativa_kw`, `tensao_v`, `corrente_a`, `fator_potencia`, `last_update`
 - `active-power/{DD-MM-YYYY}`: `energy_consumption`, `energy_injected`, `energy_metering`
 - `power-history/{DD-MM-YYYY}/{HH:mm}`: `potencia`, `tensao`, `corrente`, `fator_potencia`
 
-O app escuta a raiz do banco para compatibilidade com a estrutura atual. Restrinja as regras do Firebase; nunca deixe o banco publicamente gravável.
+Potência negativa continua representando injeção líquida. Restrinja as regras do Firebase; nunca deixe o banco publicamente gravável.
 
-## Executar
-```bash
-npx expo start
-```
-Para gerar APK de testes:
-```bash
-eas build --platform android --profile preview
-```
-Para gerar AAB de produção:
-```bash
-eas build --platform android --profile production
-```
-
-## Observações
-Os gráficos mostram apenas os registros existentes no banco. Sem dados históricos, o app não cria valores artificiais. Valide caminhos, regras de segurança e OAuth em um development build Android antes da distribuição.
+## Android EAS
+`eas build --platform android --profile preview`
+`eas build --platform android --profile production`
