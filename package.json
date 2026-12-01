@@ -20,6 +20,7 @@
     "@react-native-google-signin/google-signin": "latest",
     "expo": "latest",
     "expo-dev-client": "latest",
+    "expo-linking": "^58.0.17",
     "expo-router": "latest",
     "expo-status-bar": "latest",
     "firebase": "latest",
@@ -30,8 +31,7 @@
     "react-native-safe-area-context": "latest",
     "react-native-screens": "latest",
     "react-native-svg": "latest",
-    "react-native-web": "latest",
-    "expo-linking": "latest"
+    "react-native-web": "latest"
   },
   "devDependencies": {
     "@types/react": "latest",
