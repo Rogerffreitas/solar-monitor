@@ -1,5 +1,12 @@
 import { useMemo, useState } from "react";
-import { ScrollView, Text, View, Pressable, Platform, PanResponder } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  Platform,
+  PanResponder,
+} from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import { PowerReading } from "@/services/energy";
 import { useEnergy } from "@/hooks/useEnergy";
@@ -62,22 +69,24 @@ export default function PowerScreen() {
 
   const chartReadings = useMemo(
     () =>
-      readings.flatMap(({ time, reading }) => {
-        const value = reading?.[metric];
+      readings
+        .flatMap(({ time, reading }) => {
+          const value = reading?.[metric];
 
-        if (typeof value !== "number" || !Number.isFinite(value)) {
-          return [];
-        }
+          if (typeof value !== "number" || !Number.isFinite(value)) {
+            return [];
+          }
 
-        return [{ time, reading, value }];
-      }).filter(({ time }) => {
-        const minutes = timeToMinutes(time);
-        return (
-          minutes !== null &&
-          minutes >= windowStartMinutes &&
-          minutes <= windowStartMinutes + hoursVisible * 60
-        );
-      }),
+          return [{ time, reading, value }];
+        })
+        .filter(({ time }) => {
+          const minutes = timeToMinutes(time);
+          return (
+            minutes !== null &&
+            minutes >= windowStartMinutes &&
+            minutes <= windowStartMinutes + hoursVisible * 60
+          );
+        }),
     [readings, metric, hoursVisible, windowStartMinutes]
   );
 
@@ -93,7 +102,8 @@ export default function PowerScreen() {
   const maxAbs = Math.max(0.1, ...chartReadings.map((p) => Math.abs(p.value)));
 
   const chart = useMemo(
-    () => makePlot(chartReadings, maxAbs, metric, windowStartMinutes, hoursVisible),
+    () =>
+      makePlot(chartReadings, maxAbs, metric, windowStartMinutes, hoursVisible),
     [chartReadings, maxAbs, metric, windowStartMinutes, hoursVisible]
   );
 
@@ -216,24 +226,38 @@ export default function PowerScreen() {
         ))}
       </View>
 
-
       {/* Controles de zoom e navegação do período */}
       <View
         style={{
-          marginTop: 16,
-          padding: 12,
+          marginTop: 10,
+          padding: 10,
           borderRadius: 14,
           backgroundColor: "#10243A",
           borderWidth: 1,
           borderColor: "#29425E",
           gap: 12,
+          marginBottom: 10,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
           <View>
             <Text style={styles.cardLabel}>PERÍODO VISÍVEL</Text>
-            <Text style={{ color: "#F2F7FC", fontSize: 18, fontWeight: "700", marginTop: 4 }}>
-              {formatClock(windowStartMinutes)} — {formatClock(windowStartMinutes + hoursVisible * 60)}
+            <Text
+              style={{
+                color: "#F2F7FC",
+                fontSize: 18,
+                fontWeight: "700",
+                marginTop: 4,
+              }}
+            >
+              {formatClock(windowStartMinutes)} —{" "}
+              {formatClock(windowStartMinutes + hoursVisible * 60)}
             </Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -241,44 +265,84 @@ export default function PowerScreen() {
               accessibilityLabel="Afastar zoom"
               disabled={hoursVisible === 24}
               onPress={() => changeZoom("out")}
-              style={{ padding: 10, borderRadius: 10, backgroundColor: hoursVisible === 24 ? "#20364D" : "#29425E", opacity: hoursVisible === 24 ? 0.45 : 1 }}
+              style={{
+                padding: 10,
+                borderRadius: 10,
+                backgroundColor: hoursVisible === 24 ? "#20364D" : "#29425E",
+                opacity: hoursVisible === 24 ? 0.45 : 1,
+              }}
             >
-              <Text style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}>−</Text>
+              <Text
+                style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}
+              >
+                −
+              </Text>
             </Pressable>
             <Pressable
               accessibilityLabel="Aproximar zoom"
               disabled={hoursVisible === 1}
               onPress={() => changeZoom("in")}
-              style={{ padding: 10, borderRadius: 10, backgroundColor: hoursVisible === 1 ? "#20364D" : BLUE, opacity: hoursVisible === 1 ? 0.45 : 1 }}
+              style={{
+                padding: 10,
+                borderRadius: 10,
+                backgroundColor: hoursVisible === 1 ? "#20364D" : BLUE,
+                opacity: hoursVisible === 1 ? 0.45 : 1,
+              }}
             >
-              <Text style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}>+</Text>
+              <Text
+                style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}
+              >
+                +
+              </Text>
             </Pressable>
           </View>
         </View>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+          }}
+        >
           <Pressable
             accessibilityLabel="Voltar uma hora"
             disabled={windowStartMinutes <= 0}
             onPress={() => moveWindow(-1)}
-            style={{ paddingVertical: 9, paddingHorizontal: 13, borderRadius: 10, backgroundColor: "#20364D", opacity: windowStartMinutes <= 0 ? 0.4 : 1 }}
+            style={{
+              paddingVertical: 9,
+              paddingHorizontal: 13,
+              borderRadius: 10,
+              backgroundColor: "#20364D",
+              opacity: windowStartMinutes <= 0 ? 0.4 : 1,
+            }}
           >
-            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>‹ 1 hora</Text>
+            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>
+              ‹ 1 hora
+            </Text>
           </Pressable>
-          <Text style={{ color: MUTED, fontSize: 12, textAlign: "center", flex: 1 }}>
+          <Text
+            style={{ color: MUTED, fontSize: 12, textAlign: "center", flex: 1 }}
+          >
             {hoursVisible} {hoursVisible === 1 ? "hora" : "horas"} no gráfico
           </Text>
           <Pressable
             accessibilityLabel="Avançar uma hora"
             disabled={windowStartMinutes + hoursVisible * 60 >= 1440}
             onPress={() => moveWindow(1)}
-            style={{ paddingVertical: 9, paddingHorizontal: 13, borderRadius: 10, backgroundColor: "#20364D", opacity: windowStartMinutes + hoursVisible * 60 >= 1440 ? 0.4 : 1 }}
+            style={{
+              paddingVertical: 9,
+              paddingHorizontal: 13,
+              borderRadius: 10,
+              backgroundColor: "#20364D",
+              opacity: windowStartMinutes + hoursVisible * 60 >= 1440 ? 0.4 : 1,
+            }}
           >
-            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>1 hora ›</Text>
+            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>
+              1 hora ›
+            </Text>
           </Pressable>
         </View>
-        <Text style={{ color: MUTED, fontSize: 11 }}>
-          Arraste o gráfico para os lados ou use as setas para navegar pelo dia.
-        </Text>
       </View>
 
       {/* Gráfico */}
@@ -520,7 +584,10 @@ function formatClock(totalMinutes: number): string {
   const rounded = Math.round(totalMinutes);
   const hours = Math.floor(rounded / 60);
   const minutes = rounded % 60;
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(
+    2,
+    "0"
+  )}`;
 }
 
 function clamp(value: number, min: number, max: number): number {
