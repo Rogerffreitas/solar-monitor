@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ScrollView, Text, View, Pressable, Platform } from "react-native";
+import { ScrollView, Text, View, Pressable, Platform, PanResponder } from "react-native";
 import Svg, { Circle, G, Line, Path, Text as SvgText } from "react-native-svg";
 import { PowerReading } from "@/services/energy";
 import { useEnergy } from "@/hooks/useEnergy";
@@ -8,6 +8,7 @@ import { styles } from "@/theme";
 const BLUE = "#398CE8";
 const ORANGE = "#F59E0B";
 const MUTED = "#91A7BF";
+const ZOOM_LEVELS = [24, 20, 16, 12, 8, 6, 4, 3, 2, 1];
 
 type Metric = "potencia" | "tensao" | "corrente";
 
@@ -46,6 +47,8 @@ export default function PowerScreen() {
     null
   );
   const [metric, setMetric] = useState<Metric>("potencia");
+  const [hoursVisible, setHoursVisible] = useState(24);
+  const [windowStartMinutes, setWindowStartMinutes] = useState(0);
 
   const date = selected || dates[dates.length - 1] || "";
 
@@ -67,8 +70,15 @@ export default function PowerScreen() {
         }
 
         return [{ time, reading, value }];
+      }).filter(({ time }) => {
+        const minutes = timeToMinutes(time);
+        return (
+          minutes !== null &&
+          minutes >= windowStartMinutes &&
+          minutes <= windowStartMinutes + hoursVisible * 60
+        );
       }),
-    [readings, metric]
+    [readings, metric, hoursVisible, windowStartMinutes]
   );
 
   const activeIndex =
@@ -83,11 +93,51 @@ export default function PowerScreen() {
   const maxAbs = Math.max(0.1, ...chartReadings.map((p) => Math.abs(p.value)));
 
   const chart = useMemo(
-    () => makePlot(chartReadings, maxAbs, metric),
-    [chartReadings, maxAbs, metric]
+    () => makePlot(chartReadings, maxAbs, metric, windowStartMinutes, hoursVisible),
+    [chartReadings, maxAbs, metric, windowStartMinutes, hoursVisible]
   );
 
   const info = metricInfo[metric];
+
+  const moveWindow = (hours: number) => {
+    setWindowStartMinutes((current) =>
+      clamp(current + hours * 60, 0, 1440 - hoursVisible * 60)
+    );
+    setSelectedPointIndex(null);
+    setHoveredPointIndex(null);
+  };
+
+  const changeZoom = (direction: "in" | "out") => {
+    const currentIndex = ZOOM_LEVELS.indexOf(hoursVisible);
+    const nextIndex = clamp(
+      currentIndex + (direction === "in" ? 1 : -1),
+      0,
+      ZOOM_LEVELS.length - 1
+    );
+    const nextHours = ZOOM_LEVELS[nextIndex];
+    const center = windowStartMinutes + (hoursVisible * 60) / 2;
+
+    setHoursVisible(nextHours);
+    setWindowStartMinutes(
+      clamp(center - (nextHours * 60) / 2, 0, 1440 - nextHours * 60)
+    );
+    setSelectedPointIndex(null);
+    setHoveredPointIndex(null);
+  };
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 12 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dx < -30) moveWindow(1);
+          if (gesture.dx > 30) moveWindow(-1);
+        },
+      }),
+    [hoursVisible, windowStartMinutes]
+  );
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
@@ -166,13 +216,78 @@ export default function PowerScreen() {
         ))}
       </View>
 
+
+      {/* Controles de zoom e navegação do período */}
+      <View
+        style={{
+          marginTop: 16,
+          padding: 12,
+          borderRadius: 14,
+          backgroundColor: "#10243A",
+          borderWidth: 1,
+          borderColor: "#29425E",
+          gap: 12,
+        }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View>
+            <Text style={styles.cardLabel}>PERÍODO VISÍVEL</Text>
+            <Text style={{ color: "#F2F7FC", fontSize: 18, fontWeight: "700", marginTop: 4 }}>
+              {formatClock(windowStartMinutes)} — {formatClock(windowStartMinutes + hoursVisible * 60)}
+            </Text>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Pressable
+              accessibilityLabel="Afastar zoom"
+              disabled={hoursVisible === 24}
+              onPress={() => changeZoom("out")}
+              style={{ padding: 10, borderRadius: 10, backgroundColor: hoursVisible === 24 ? "#20364D" : "#29425E", opacity: hoursVisible === 24 ? 0.45 : 1 }}
+            >
+              <Text style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}>−</Text>
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Aproximar zoom"
+              disabled={hoursVisible === 1}
+              onPress={() => changeZoom("in")}
+              style={{ padding: 10, borderRadius: 10, backgroundColor: hoursVisible === 1 ? "#20364D" : BLUE, opacity: hoursVisible === 1 ? 0.45 : 1 }}
+            >
+              <Text style={{ color: "#F2F7FC", fontSize: 20, fontWeight: "700" }}>+</Text>
+            </Pressable>
+          </View>
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <Pressable
+            accessibilityLabel="Voltar uma hora"
+            disabled={windowStartMinutes <= 0}
+            onPress={() => moveWindow(-1)}
+            style={{ paddingVertical: 9, paddingHorizontal: 13, borderRadius: 10, backgroundColor: "#20364D", opacity: windowStartMinutes <= 0 ? 0.4 : 1 }}
+          >
+            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>‹ 1 hora</Text>
+          </Pressable>
+          <Text style={{ color: MUTED, fontSize: 12, textAlign: "center", flex: 1 }}>
+            {hoursVisible} {hoursVisible === 1 ? "hora" : "horas"} no gráfico
+          </Text>
+          <Pressable
+            accessibilityLabel="Avançar uma hora"
+            disabled={windowStartMinutes + hoursVisible * 60 >= 1440}
+            onPress={() => moveWindow(1)}
+            style={{ paddingVertical: 9, paddingHorizontal: 13, borderRadius: 10, backgroundColor: "#20364D", opacity: windowStartMinutes + hoursVisible * 60 >= 1440 ? 0.4 : 1 }}
+          >
+            <Text style={{ color: "#F2F7FC", fontWeight: "700" }}>1 hora ›</Text>
+          </Pressable>
+        </View>
+        <Text style={{ color: MUTED, fontSize: 11 }}>
+          Arraste o gráfico para os lados ou use as setas para navegar pelo dia.
+        </Text>
+      </View>
+
       {/* Gráfico */}
       <View style={styles.chartCard}>
         <Text style={styles.cardLabel}>
           {info.title} ({info.unit})
         </Text>
 
-        <View style={{ marginTop: 12 }}>
+        <View style={{ marginTop: 12 }} {...panResponder.panHandlers}>
           {chartReadings.length > 0 ? (
             <Svg width="100%" height={245} viewBox="0 0 340 245">
               {chart.ticks.map((tick, i) => (
@@ -390,11 +505,35 @@ function parseDate(value: string) {
   return new Date(y, m - 1, d).getTime();
 }
 
+function timeToMinutes(value: string): number | null {
+  const match = value.match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+  if (!match) return null;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+
+  return hours * 60 + minutes;
+}
+
+function formatClock(totalMinutes: number): string {
+  const rounded = Math.round(totalMinutes);
+  const hours = Math.floor(rounded / 60);
+  const minutes = rounded % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 // Divide a curva no cruzamento de zero para que cada trecho tenha a cor correta.
 function makePlot(
   readings: { time: string; value: number; reading: PowerReading }[],
   maxAbs: number,
-  metric: Metric
+  metric: Metric,
+  windowStartMinutes: number,
+  windowHours: number
 ) {
   const left = 44;
   const right = 330;
@@ -418,17 +557,22 @@ function makePlot(
       ? maxAbs
       : Math.max(0.1, ...readings.map((p) => p.value)) * 1.1;
 
-  const xAt = (i: number) =>
-    readings.length <= 1
-      ? (left + right) / 2
-      : left + (i / (readings.length - 1)) * (right - left);
+  const xAt = (time: string) => {
+    const minutes = timeToMinutes(time) ?? windowStartMinutes;
+    const progress = clamp(
+      (minutes - windowStartMinutes) / (windowHours * 60),
+      0,
+      1
+    );
+    return left + progress * (right - left);
+  };
 
   const yAt = (v: number) =>
     top + ((maxValue - v) / (maxValue - minValue)) * (bottom - top);
 
-  const points: PlotPoint[] = readings.map((p, i) => ({
+  const points: PlotPoint[] = readings.map((p) => ({
     ...p,
-    x: xAt(i),
+    x: xAt(p.time),
     y: yAt(p.value),
   }));
 
@@ -493,16 +637,13 @@ function makePlot(
     return { value, y: yAt(value) };
   });
 
-  const labelIndexes = [
-    0,
-    Math.floor((readings.length - 1) / 2),
-    readings.length - 1,
-  ].filter((v, i, a) => a.indexOf(v) === i);
-
-  const labels = labelIndexes.map((index) => ({
-    x: xAt(index),
-    text: readings[index].time,
-  }));
+  const labels = [0, 0.5, 1].map((fraction) => {
+    const minutes = windowStartMinutes + windowHours * 60 * fraction;
+    return {
+      x: left + fraction * (right - left),
+      text: formatClock(minutes),
+    };
+  });
 
   return { points, bluePaths, orangePaths, ticks, labels };
 }
