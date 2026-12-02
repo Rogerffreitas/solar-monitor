@@ -5,24 +5,22 @@ import {
   Text,
   View,
   useWindowDimensions,
+  Alert,
 } from "react-native";
 import { useAuth } from "@/context/AuthContext";
 import { styles } from "@/theme";
 export default function LoginScreen() {
-  const { signInGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { width } = useWindowDimensions();
   const loginPanelWidth = width >= 768 ? "40%" : "100%";
+  const { signInGoogle } = useAuth();
+
   async function handleLogin() {
-    setError("");
-    setBusy(true);
     try {
       await signInGoogle();
-    } catch (e: any) {
-      setError(e?.message ?? "Não foi possível entrar com o Google.");
-    } finally {
-      setBusy(false);
+    } catch (error: any) {
+      Alert.alert("Erro no login", error.message || "Não foi possível entrar.");
     }
   }
 
