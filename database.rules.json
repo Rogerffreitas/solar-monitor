@@ -2,10 +2,6 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "authorized-users": {
-      ".read": false,
-      ".write": false
-    },
     "user-device-access": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
