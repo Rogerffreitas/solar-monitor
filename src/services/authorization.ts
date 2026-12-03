@@ -6,13 +6,9 @@ export type UserDeviceAccess = {
   deviceId: string | null;
 };
 
-export function emailToKey(email: string): string {
-  return email.toLowerCase().trim().replace(/\./g, ",");
-}
-
 /**
- * A associação por UID é a fonte usada pelo app e pelas Database Rules.
- * O nó authorized-users continua sendo o cadastro administrativo por e-mail.
+ * O UID do Firebase Authentication identifica o usuário.
+ * Este registro é a única fonte de autorização e associação ao dispositivo.
  */
 export async function getUserDeviceAccess(
   uid: string
