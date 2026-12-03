@@ -29,11 +29,24 @@ export type EnergySnapshot = {
   today: DailyEnergy | null;
 };
 
+export const emptyEnergySnapshot: EnergySnapshot = {
+  live: null,
+  history: {},
+  powerHistory: {},
+  today: null,
+};
+
 export function subscribeEnergy(
+  deviceId: string,
   callback: (data: EnergySnapshot) => void,
   onError: (error: Error) => void
 ) {
-  const root = ref(database, "/");
+  if (!deviceId) {
+    callback(emptyEnergySnapshot);
+    return () => {};
+  }
+
+  const root = ref(database, `devices/${deviceId}`);
   return onValue(
     root,
     (snapshot) => {
@@ -54,6 +67,7 @@ export function subscribeEnergy(
       const todayKey = Object.keys(daily).sort(
         (a, b) => parseDate(b) - parseDate(a)
       )[0];
+
       callback({
         live,
         history,
