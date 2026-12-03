@@ -19,6 +19,7 @@ import { isAuthorized } from "@/services/authorization";
 
 type AuthValue = {
   user: User | null;
+  diviceId: number | null;
   loading: boolean;
   signInGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -28,6 +29,7 @@ const Context = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [diviceId, setDiviceId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -104,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <Context.Provider
       value={{
+        diviceId,
         user,
         loading,
         signInGoogle,
