@@ -391,6 +391,26 @@ export default function PowerScreen() {
                 </SvgText>
               ))}
 
+              {chart.blueAreaPaths.map((d, i) => (
+                <Path
+                  key={`ba${i}`}
+                  d={d}
+                  fill={BLUE}
+                  fillOpacity={0.18}
+                  stroke="none"
+                />
+              ))}
+
+              {chart.orangeAreaPaths.map((d, i) => (
+                <Path
+                  key={`oa${i}`}
+                  d={d}
+                  fill={ORANGE}
+                  fillOpacity={0.18}
+                  stroke="none"
+                />
+              ))}
+
               {chart.bluePaths.map((d, i) => (
                 <Path
                   key={`b${i}`}
@@ -615,6 +635,8 @@ function makePlot(
       points: [] as PlotPoint[],
       bluePaths: [] as string[],
       orangePaths: [] as string[],
+      blueAreaPaths: [] as string[],
+      orangeAreaPaths: [] as string[],
       ticks: [] as { value: number; y: number }[],
       labels: [] as { x: number; text: string }[],
     };
@@ -648,24 +670,41 @@ function makePlot(
 
   const bluePaths: string[] = [];
   const orangePaths: string[] = [];
+  const blueAreaPaths: string[] = [];
+  const orangeAreaPaths: string[] = [];
 
   if (metric !== "potencia") {
-    bluePaths.push(
-      points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ")
-    );
+    const line = points
+      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+      .join(" ");
+    bluePaths.push(line);
+    if (points.length > 1) {
+      blueAreaPaths.push(
+        `${line} L ${points[points.length - 1].x} ${bottom} L ${points[0].x} ${bottom} Z`
+      );
+    }
   } else {
     let activeSign: number | undefined;
     let path = "";
+    let segmentStartX = 0;
+    let segmentEndX = 0;
+    const zeroY = yAt(0);
 
     const finish = () => {
       if (path) {
-        (activeSign === -1 ? orangePaths : bluePaths).push(path);
+        const isNegative = activeSign === -1;
+        (isNegative ? orangePaths : bluePaths).push(path);
+        (isNegative ? orangeAreaPaths : blueAreaPaths).push(
+          `${path} L ${segmentEndX} ${zeroY} L ${segmentStartX} ${zeroY} Z`
+        );
         path = "";
       }
     };
 
     const begin = (sign: number, x: number, y: number) => {
       activeSign = sign;
+      segmentStartX = x;
+      segmentEndX = x;
       path = `M ${x} ${y}`;
     };
 
@@ -684,18 +723,20 @@ function makePlot(
       if (sign === prevSign) {
         if (!path) begin(sign, prev.x, prev.y);
         path += ` L ${p.x} ${p.y}`;
+        segmentEndX = p.x;
       } else {
         const ratio = prev.value / (prev.value - p.value);
         const crossX = prev.x + (p.x - prev.x) * ratio;
-        const zeroY = yAt(0);
 
         if (!path) begin(prevSign, prev.x, prev.y);
 
         path += ` L ${crossX} ${zeroY}`;
+        segmentEndX = crossX;
         finish();
 
         begin(sign, crossX, zeroY);
         path += ` L ${p.x} ${p.y}`;
+        segmentEndX = p.x;
       }
     }
 
@@ -715,5 +756,13 @@ function makePlot(
     };
   });
 
-  return { points, bluePaths, orangePaths, ticks, labels };
+  return {
+    points,
+    bluePaths,
+    orangePaths,
+    blueAreaPaths,
+    orangeAreaPaths,
+    ticks,
+    labels,
+  };
 }
