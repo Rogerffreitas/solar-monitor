@@ -415,37 +415,40 @@ export default function PowerScreen() {
                 />
               ))}
 
-              {/* Pontos interativos */}
-              {chart.points.map((p, i) => (
-                <G key={i}>
-                  <Circle
-                    cx={p.x}
-                    cy={p.y}
-                    r="12"
-                    fill="transparent"
-                    {...(Platform.OS === "web"
-                      ? ({
-                          onClick: () => setSelectedPointIndex(i),
-                          onMouseEnter: () => setHoveredPointIndex(i),
-                          onMouseLeave: () => setHoveredPointIndex(null),
-                          style: { cursor: "pointer" },
-                        } as any)
-                      : {
-                          onPress: () => setSelectedPointIndex(i),
-                        })}
-                  />
+              {/* Cursor do horário selecionado; a curva não exibe marcadores. */}
+              {activeIndex >= 0 && chart.points[activeIndex] && (
+                <Line
+                  x1={chart.points[activeIndex].x}
+                  x2={chart.points[activeIndex].x}
+                  y1={top}
+                  y2={bottom}
+                  stroke="#F2F7FC"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                  opacity={0.75}
+                  pointerEvents="none"
+                />
+              )}
 
-                  {/* Ponto visual */}
-                  <Circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={i === activeIndex ? 5 : 2.5}
-                    fill={metric === "potencia" && p.value < 0 ? ORANGE : BLUE}
-                    stroke={i === activeIndex ? "#F2F7FC" : "none"}
-                    strokeWidth={i === activeIndex ? 1.5 : 0}
-                    pointerEvents="none"
-                  />
-                </G>
+              {/* Áreas de toque invisíveis para selecionar o horário mais próximo. */}
+              {chart.points.map((p, i) => (
+                <Circle
+                  key={i}
+                  cx={p.x}
+                  cy={p.y}
+                  r="18"
+                  fill="transparent"
+                  {...(Platform.OS === "web"
+                    ? ({
+                        onClick: () => setSelectedPointIndex(i),
+                        onMouseEnter: () => setHoveredPointIndex(i),
+                        onMouseLeave: () => setHoveredPointIndex(null),
+                        style: { cursor: "pointer" },
+                      } as any)
+                    : {
+                        onPress: () => setSelectedPointIndex(i),
+                      })}
+                />
               ))}
             </Svg>
           ) : (
@@ -456,8 +459,8 @@ export default function PowerScreen() {
         </View>
 
         <Text style={styles.chartUnit}>
-          Passe o mouse ou toque em um ponto para consultar os valores daquele
-          instante.
+          Clique ou toque próximo à curva para consultar os valores daquele
+          horário.
           {metric === "potencia" ? " Linha zero = equilíbrio." : ""}
         </Text>
       </View>
