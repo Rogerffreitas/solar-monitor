@@ -420,8 +420,8 @@ export default function PowerScreen() {
                 <Line
                   x1={chart.points[activeIndex].x}
                   x2={chart.points[activeIndex].x}
-                  y1={top}
-                  y2={bottom}
+                  y1={18}
+                  y2={215}
                   stroke="#F2F7FC"
                   strokeWidth="1"
                   strokeDasharray="4 4"
