@@ -391,6 +391,26 @@ export default function PowerScreen() {
                 </SvgText>
               ))}
 
+              {chart.blueAreaPaths.map((d, i) => (
+                <Path
+                  key={`ba${i}`}
+                  d={d}
+                  fill={BLUE}
+                  fillOpacity={0.18}
+                  stroke="none"
+                />
+              ))}
+
+              {chart.orangeAreaPaths.map((d, i) => (
+                <Path
+                  key={`oa${i}`}
+                  d={d}
+                  fill={ORANGE}
+                  fillOpacity={0.18}
+                  stroke="none"
+                />
+              ))}
+
               {chart.bluePaths.map((d, i) => (
                 <Path
                   key={`b${i}`}
@@ -415,37 +435,40 @@ export default function PowerScreen() {
                 />
               ))}
 
-              {/* Pontos interativos */}
-              {chart.points.map((p, i) => (
-                <G key={i}>
-                  <Circle
-                    cx={p.x}
-                    cy={p.y}
-                    r="12"
-                    fill="transparent"
-                    {...(Platform.OS === "web"
-                      ? ({
-                          onClick: () => setSelectedPointIndex(i),
-                          onMouseEnter: () => setHoveredPointIndex(i),
-                          onMouseLeave: () => setHoveredPointIndex(null),
-                          style: { cursor: "pointer" },
-                        } as any)
-                      : {
-                          onPress: () => setSelectedPointIndex(i),
-                        })}
-                  />
+              {/* Cursor do horário selecionado; a curva não exibe marcadores. */}
+              {activeIndex >= 0 && chart.points[activeIndex] && (
+                <Line
+                  x1={chart.points[activeIndex].x}
+                  x2={chart.points[activeIndex].x}
+                  y1={18}
+                  y2={215}
+                  stroke="#F2F7FC"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                  opacity={0.75}
+                  pointerEvents="none"
+                />
+              )}
 
-                  {/* Ponto visual */}
-                  <Circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={i === activeIndex ? 5 : 2.5}
-                    fill={metric === "potencia" && p.value < 0 ? ORANGE : BLUE}
-                    stroke={i === activeIndex ? "#F2F7FC" : "none"}
-                    strokeWidth={i === activeIndex ? 1.5 : 0}
-                    pointerEvents="none"
-                  />
-                </G>
+              {/* Áreas de toque invisíveis para selecionar o horário mais próximo. */}
+              {chart.points.map((p, i) => (
+                <Circle
+                  key={i}
+                  cx={p.x}
+                  cy={p.y}
+                  r="18"
+                  fill="transparent"
+                  {...(Platform.OS === "web"
+                    ? ({
+                        onClick: () => setSelectedPointIndex(i),
+                        onMouseEnter: () => setHoveredPointIndex(i),
+                        onMouseLeave: () => setHoveredPointIndex(null),
+                        style: { cursor: "pointer" },
+                      } as any)
+                    : {
+                        onPress: () => setSelectedPointIndex(i),
+                      })}
+                />
               ))}
             </Svg>
           ) : (
@@ -456,8 +479,8 @@ export default function PowerScreen() {
         </View>
 
         <Text style={styles.chartUnit}>
-          Passe o mouse ou toque em um ponto para consultar os valores daquele
-          instante.
+          Clique ou toque próximo à curva para consultar os valores daquele
+          horário.
           {metric === "potencia" ? " Linha zero = equilíbrio." : ""}
         </Text>
       </View>
@@ -612,6 +635,8 @@ function makePlot(
       points: [] as PlotPoint[],
       bluePaths: [] as string[],
       orangePaths: [] as string[],
+      blueAreaPaths: [] as string[],
+      orangeAreaPaths: [] as string[],
       ticks: [] as { value: number; y: number }[],
       labels: [] as { x: number; text: string }[],
     };
@@ -645,24 +670,41 @@ function makePlot(
 
   const bluePaths: string[] = [];
   const orangePaths: string[] = [];
+  const blueAreaPaths: string[] = [];
+  const orangeAreaPaths: string[] = [];
 
   if (metric !== "potencia") {
-    bluePaths.push(
-      points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ")
-    );
+    const line = points
+      .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
+      .join(" ");
+    bluePaths.push(line);
+    if (points.length > 1) {
+      blueAreaPaths.push(
+        `${line} L ${points[points.length - 1].x} ${bottom} L ${points[0].x} ${bottom} Z`
+      );
+    }
   } else {
     let activeSign: number | undefined;
     let path = "";
+    let segmentStartX = 0;
+    let segmentEndX = 0;
+    const zeroY = yAt(0);
 
     const finish = () => {
       if (path) {
-        (activeSign === -1 ? orangePaths : bluePaths).push(path);
+        const isNegative = activeSign === -1;
+        (isNegative ? orangePaths : bluePaths).push(path);
+        (isNegative ? orangeAreaPaths : blueAreaPaths).push(
+          `${path} L ${segmentEndX} ${zeroY} L ${segmentStartX} ${zeroY} Z`
+        );
         path = "";
       }
     };
 
     const begin = (sign: number, x: number, y: number) => {
       activeSign = sign;
+      segmentStartX = x;
+      segmentEndX = x;
       path = `M ${x} ${y}`;
     };
 
@@ -681,18 +723,20 @@ function makePlot(
       if (sign === prevSign) {
         if (!path) begin(sign, prev.x, prev.y);
         path += ` L ${p.x} ${p.y}`;
+        segmentEndX = p.x;
       } else {
         const ratio = prev.value / (prev.value - p.value);
         const crossX = prev.x + (p.x - prev.x) * ratio;
-        const zeroY = yAt(0);
 
         if (!path) begin(prevSign, prev.x, prev.y);
 
         path += ` L ${crossX} ${zeroY}`;
+        segmentEndX = crossX;
         finish();
 
         begin(sign, crossX, zeroY);
         path += ` L ${p.x} ${p.y}`;
+        segmentEndX = p.x;
       }
     }
 
@@ -712,5 +756,13 @@ function makePlot(
     };
   });
 
-  return { points, bluePaths, orangePaths, ticks, labels };
+  return {
+    points,
+    bluePaths,
+    orangePaths,
+    blueAreaPaths,
+    orangeAreaPaths,
+    ticks,
+    labels,
+  };
 }

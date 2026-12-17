@@ -1,0 +1,30 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "user-device-access": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "device-writers": {
+      ".read": false,
+      ".write": false
+    },
+    "devices": {
+      "$deviceId": {
+        ".read": "auth != null && root.child('user-device-access').child(auth.uid).child('authorized').val() === true && root.child('user-device-access').child(auth.uid).child('device_id').val() === $deviceId",
+        "monitoramento-energia": {
+          ".write": "auth != null && root.child('device-writers').child(auth.uid).child($deviceId).val() === true"
+        },
+        "active-power": {
+          ".write": "auth != null && root.child('device-writers').child(auth.uid).child($deviceId).val() === true"
+        },
+        "power-history": {
+          ".write": "auth != null && root.child('device-writers').child(auth.uid).child($deviceId).val() === true"
+        }
+      }
+    }
+  }
+}

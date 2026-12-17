@@ -1,34 +1,48 @@
 import { useCallback, useEffect, useState } from "react";
-import { EnergySnapshot, subscribeEnergy } from "@/services/energy";
-const empty: EnergySnapshot = {
-  live: null,
-  history: {},
-  powerHistory: {},
-  today: null,
-};
+import { useAuth } from "@/context/AuthContext";
+import {
+  emptyEnergySnapshot,
+  EnergySnapshot,
+  subscribeEnergy,
+} from "@/services/energy";
+
 export function useEnergy() {
-  const [data, setData] = useState(empty);
+  const { deviceId } = useAuth();
+  const [data, setData] = useState<EnergySnapshot>(emptyEnergySnapshot);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
+
   const refresh = useCallback(() => {
     setLoading(true);
     setError("");
-    setRevision((v) => v + 1);
+    setRevision((value) => value + 1);
   }, []);
+
   useEffect(() => {
-    const off = subscribeEnergy(
-      (s) => {
-        setData(s);
+    setData(emptyEnergySnapshot);
+
+    if (!deviceId) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const unsubscribe = subscribeEnergy(
+      deviceId,
+      (snapshot) => {
+        setData(snapshot);
         setLoading(false);
         setError("");
       },
-      (e) => {
-        setError(e.message);
+      (cause) => {
+        setError(cause.message);
         setLoading(false);
       }
     );
-    return off;
-  }, [revision]);
-  return { ...data, loading, error, refresh };
+
+    return unsubscribe;
+  }, [deviceId, revision]);
+
+  return { ...data, loading, error, refresh, deviceId };
 }
